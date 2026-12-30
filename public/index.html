@@ -66,6 +66,7 @@ const HOSTS={'linkedin.com':'LinkedIn','internshala.com':'Internshala','naukri.c
 const $=id=>document.getElementById(id);
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids.filter(k=>k!=null&&k!==false));return n};
 const source=j=>{try{const h=new URL(j.link).hostname;const k=Object.keys(HOSTS).find(k=>h===k||h.endsWith('.'+k));return k?HOSTS[k]:'Company site'}catch{return'Other'}};
+const bare=l=>(/indeed\.com\/.*[?&]jk=([0-9a-f]+)/i.exec(l)||[])[1]||(l||'').split('?')[0];
 const idOf=s=>{let a=5381,b=52711;for(const c of s){a=(a*33^c.charCodeAt(0))>>>0;b=(b*31+c.charCodeAt(0))>>>0}return a.toString(36)+b.toString(36)};
 const day=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(d);
 const today=()=>day(new Date()), cutoff=()=>day(new Date(Date.now()-2*864e5));
@@ -107,7 +108,9 @@ function render(){
 function sourcesView(){$('sourcesView').replaceChildren(el('p',{className:'dim',textContent:'The sites the searches have used. The number is how many listed jobs link there.'}),
  el('ul',{className:'src'},...SOURCES.map(([name,url])=>{const c=all().filter(j=>name.includes(source(j))&&source(j)!=='Company site').length;
   return el('li',{},url?el('a',{href:url,target:'_blank',rel:'noopener',textContent:name}):el('span',{textContent:name}),c?el('span',{className:'dim',textContent:'  '+c}):null)})),
- el('h3',{textContent:'For your other AI agent'}),el('p',{className:'dim',textContent:'Give it these instructions. Every new opening it sends shows up here and on your phone. The key can only add jobs, so keep it to that agent.'}),
+ el('h3',{textContent:'Your job alert emails'}),el('p',{className:'dim'},'A small script in your own Google account can add jobs from your LinkedIn, Naukri, Indeed and Wellfound alert emails every 10 minutes. At ',el('a',{href:'https://script.google.com/home/projects/create',target:'_blank',rel:'noopener',textContent:'script.google.com'}),' paste ',el('a',{href:'https://raw.githubusercontent.com/snorelax08/job-tracker/main/gmail/Code.gs',target:'_blank',rel:'noopener',textContent:'this script'}),', add the script property TRACKER_KEY with the key below, then run setup. It also makes a Google Sheet called Job openings inbox. Any AI agent that can edit that sheet can add jobs, with no key.'),
+ el('p',{className:'dim'},'Key: ',el('code',{textContent:conf.agentKey})),
+ el('h3',{textContent:'For an AI agent that can call websites'}),el('p',{className:'dim',textContent:'Give it these instructions. Every new opening it sends shows up here and on your phone. The key can only add jobs, so keep it to that agent.'}),
  el('pre',{textContent:'When you find a new opening, POST it to '+location.origin+'/api/jobs\nHeaders: Content-Type: application/json, Authorization: Bearer '+conf.agentKey+'\nBody: {"jobs":[{"link":"https://...","role":"...","company":"...","date":"YYYY-MM-DD","location":"...","experience":"...","checkYears":false}]}\nlink, role and company are required. date is the day it opened; openings older than 2 days are refused.'}))}
 function show(v){$('jobsView').hidden=v!=='jobs';$('sourcesView').hidden=v!=='sources';$('vJobs').ariaPressed=String(v==='jobs');$('vSources').ariaPressed=String(v==='sources');if(v==='sources')sourcesView()}
 $('vJobs').onclick=()=>show('jobs');$('vSources').onclick=()=>show('sources');
@@ -116,9 +119,9 @@ $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.datas
 $('add').onclick=()=>{$('msg').textContent='';$('dlg').showModal()};$('cancel').onclick=()=>$('dlg').close();
 $('form').onsubmit=async e=>{e.preventDefault();const lines=$('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);let ok=0,bad=[];
  const jobs=lines.map(line=>{const[link,date,role,company,...place]=line.split(line.includes('\t')?'\t':',').map(s=>s.trim());return{link,date,role,company,location:place.join(', '),track:$('bulkTrack').value,note:'added by you'}});
- const have=new Set(all().map(j=>j.link.split('?')[0]));
+ const have=new Set(all().map(j=>bare(j.link)));
  try{await api('jobs',{jobs});await refresh()}catch(err){$('msg').textContent=err.message;return}
- const now=new Set(all().map(j=>j.link.split('?')[0]));lines.forEach((l,i)=>{const k=(jobs[i].link||'').split('?')[0];if(now.has(k)&&!have.has(k))ok++;else bad.push(l)});
+ const now=new Set(all().map(j=>bare(j.link)));lines.forEach((l,i)=>{const k=bare(jobs[i].link);if(now.has(k)&&!have.has(k))ok++;else bad.push(l)});
  $('bulk').value=bad.join('\n');if(bad.length)$('msg').textContent=ok+' added. '+bad.length+' left below: already listed, too old, or missing a link, role or company.';else $('dlg').close()};
 function csvText(){const q=s=>'"'+String(s??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
  return[['Opened','Role','Company','Link','Resume','Status','Place','Note'],...all().map(j=>[j.date,j.role,j.company,j.link,RES[j.track][1],j.status,j.location,j.note])].map(r=>r.map(q).join(',')).join('\n')}

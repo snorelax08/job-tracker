@@ -5,3 +5,5 @@ A private job list with phone alerts. The site (`public/`, `api/`, `lib/`) runs 
 Vercel is not linked to GitHub, so a push does not deploy. A new deployment downloads the latest `main` (see `installCommand` in `vercel.json`).
 
 Settings kept in Vercel, never here: `PASSCODE`, `SECRET`, `VAPID_PUBLIC`, `VAPID_PRIVATE`, `REPO`, `SITE_URL`.
+
+`gmail/Code.gs` is a Google Apps Script the owner runs in their own account. It adds jobs from job alert emails, and from a Google Sheet it makes, using the key shown under Sources.
