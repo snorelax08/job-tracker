@@ -1,4 +1,5 @@
-node_modules
-.vercel
-.env*
 .data.json
+.env*
+.vercel
+__pycache__
+node_modules
