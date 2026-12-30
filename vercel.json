@@ -2,9 +2,36 @@
   "installCommand": "curl -sfL https://codeload.github.com/snorelax08/job-tracker/tar.gz/main | tar xz --strip-components=1 && npm ci",
   "buildCommand": "ls api lib public",
   "outputDirectory": "public",
-  "headers": [{"source": "/(.*)", "headers": [
-    {"key": "X-Robots-Tag", "value": "noindex"},
-    {"key": "X-Content-Type-Options", "value": "nosniff"},
-    {"key": "Referrer-Policy", "value": "no-referrer"},
-    {"key": "X-Frame-Options", "value": "DENY"}]}]
+  "functions": {
+    "api/boards.py": {
+      "maxDuration": 120,
+      "includeFiles": "checker/**"
+    },
+    "api/latest.js": {
+      "maxDuration": 120
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ]
 }

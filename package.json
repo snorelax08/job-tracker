@@ -1,1 +1,1 @@
-{"name":"job-tracker","private":true,"type":"module","engines":{"node":"24.x"},"dependencies":{"@vercel/blob":"^3.0.1","jose":"^6.3.1","web-push":"^4.0.0"}}
+{"name":"job-tracker","private":true,"type":"module","engines":{"node":"24.x"},"dependencies":{"@vercel/blob":"^3.0.1","@vercel/functions":"^4.0.9","jose":"^6.3.1","web-push":"^4.0.0"}}

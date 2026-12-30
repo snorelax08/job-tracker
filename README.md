@@ -1,6 +1,6 @@
 # Job tracker
 
-A private job list with phone alerts. The site (`public/`, `api/`, `lib/`) runs on Vercel with a private Blob store. A GitHub workflow runs `checker/check.py` every 10 minutes: it reads the public job boards in `checker/boards.txt` and sends new openings to the site, which notifies the phone.
+A private job list with phone alerts. The site (`public/`, `api/`, `lib/`) runs on Vercel with a private Blob store. A GitHub workflow runs `checker/check.py` every 10 minutes: it reads the public job boards in `checker/boards.txt` and sends new openings to the site, which notifies the phone. GitHub's schedule can be late or not start, so `api/latest.js`, which the phone widget reads all day, also starts the same check through `api/boards.py`, at most every 15 minutes.
 
 Vercel is not linked to GitHub, so a push does not deploy. A new deployment downloads the latest `main` (see `installCommand` in `vercel.json`).
 
