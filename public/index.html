@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Job Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Jobs">
+<style>
+:root{--bg:#09090b;--card:#18181b;--line:#2c2c31;--ink:#f4f4f5;--dim:#a1a1aa;--acc:#818cf8;--on:#111033;--ai:#c4b5fd;--apm:#fcd34d;--sde:#6ee7b7;--warn:#fbbf24;--ok:#4ade80}
+:root[data-theme=light]{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--ink:#0f172a;--dim:#55637a;--acc:#4338ca;--on:#fff;--ai:#6d28d9;--apm:#92600a;--sde:#047857;--warn:#92600a;--ok:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dim{color:var(--dim)}.sm{font-size:12px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button[aria-pressed=true],.primary{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:22px}
+input[type=search]{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;margin-top:12px;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;text-transform:uppercase;color:var(--dim)}
+a{color:var(--acc);font-weight:600}
+.tag{display:inline-block;font-size:11px;font-weight:600;border:1px solid currentColor;border-radius:99px;padding:0 7px;margin:2px 4px 0 0}
+.ai{color:var(--ai)}.apm{color:var(--apm)}.sde{color:var(--sde)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}
+dialog input,dialog select,dialog textarea{width:100%;margin-top:6px;background:var(--bg)}
+.src{columns:2;padding-left:18px}.src li{margin-bottom:6px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.src{columns:1}
+ table,tbody,tr,td{display:block;border:0;background:none}thead{display:none}
+ tr{display:flex;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:8px 2px}td{padding:3px 10px}
+ td:nth-child(1){display:none}td:nth-child(3),td:nth-child(4){flex-basis:100%}td:nth-child(3){order:-2}td:nth-child(4){order:-1}td:nth-child(6){margin-left:auto}}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+#login{max-width:320px;margin:18vh auto;display:grid;gap:10px}[hidden]{display:none!important}
+</style></head><body>
+<form id="login" hidden><h1>Job Tracker</h1><input id="pass" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode"><button class="primary">Open</button><span class="sm warn" id="loginMsg"></span></form>
+<main id="app" hidden>
+<header><div><h1>Job Tracker</h1><div class="dim sm" id="sub"></div></div>
+<div class="row" style="margin:0"><button id="vJobs" aria-pressed="true">Jobs</button><button id="vSources" aria-pressed="false">Sources</button><button id="alerts">Turn on alerts</button><button id="theme">Light / dark</button></div></header>
+<p class="sm warn" id="alertMsg" hidden></p>
+<section id="jobsView">
+ <div class="row" id="tracks"></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="row" id="dates"></div>
+ <div class="row"><select id="source" aria-label="Source"></select><select id="status" aria-label="Status"></select>
+  <label class="sm"><input type="checkbox" id="check" checked> Include "check years"</label></div>
+ <div class="row"><input type="search" id="q" placeholder="Search role, company or place" aria-label="Search">
+  <button id="add" class="primary">Add jobs</button><button id="csv">Export CSV</button></div>
+ <table><thead><tr><th>#</th><th>Opened</th><th>Role</th><th>Company</th><th>Send</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="dim" id="empty" hidden></p>
+</section>
+<section id="sourcesView" hidden></section>
+<p class="sm dim" id="saved"></p>
+<dialog id="dlg"><form id="form">
+ <b>Add jobs</b><div class="dim sm">One per line: link, date (YYYY-MM-DD), role, company, place. Date and place can be left empty. Lines older than 2 days are skipped.</div>
+ <textarea id="bulk" rows="7" placeholder="https://..., 2026-12-30, Backend Engineer Intern, Acme, Bengaluru"></textarea>
+ <select id="bulkTrack" aria-label="Resume"><option value="">Pick the resume from the job title</option><option value="ai">AI resume</option><option value="apm">APM resume</option><option value="sde">SDE resume</option></select>
+ <div class="row"><button class="primary">Add</button><button type="button" id="cancel">Cancel</button><span class="sm warn" id="msg"></span></div>
+</form></dialog>
+</main>
+<script>
+let BASE=[],conf={};
+const RES={ai:['AI / ML','AI resume'],apm:['APM / Analytics','APM resume'],sde:['SDE','SDE resume']};
+const STATUSES=['Not applied','Applied','Interview','Rejected','Skipped'];
+const SOURCES=[['LinkedIn','https://www.linkedin.com/jobs/'],['Internshala','https://internshala.com/'],['Naukri (alert emails)','https://www.naukri.com/'],['Instahyre (alert emails)','https://www.instahyre.com/'],['Wellfound','https://wellfound.com/'],['Indeed','https://in.indeed.com/'],['Y Combinator jobs','https://www.ycombinator.com/jobs'],['Hirastra','https://hirastra.com/'],['HireDoor','https://hiredoor.in/'],['CarrerLift','https://www.carrerlift.in/jobs'],['careersat.tech','https://careersat.tech/'],['DevSunite','https://devsunite.com/'],['Rezifi','https://rezifi.com/jobs/freshers'],['BrickOne','https://brickone.in/'],['TechReferrals','https://techreferrals.in/internships'],['Landed','https://landed.jobs/'],['Weekday','https://www.weekday.works/'],['FreeHire','https://freehire.me/jobs'],['JobFound','https://jobfound.org/india-jobs'],['Company boards: Ashby','https://www.ashbyhq.com/'],['Company boards: Lever','https://www.lever.co/'],['Company boards: Greenhouse','https://www.greenhouse.io/'],['Company boards: SmartRecruiters','https://www.smartrecruiters.com/'],['Company career pages (Workday, Keka, Zoho and others)','']];
+const HOSTS={'linkedin.com':'LinkedIn','internshala.com':'Internshala','naukri.com':'Naukri','instahyre.com':'Instahyre','wellfound.com':'Wellfound','indeed.com':'Indeed','ycombinator.com':'Y Combinator','hirastra.com':'Hirastra','hiredoor.in':'HireDoor','carrerlift.in':'CarrerLift','devsunite.com':'DevSunite','myworkdayjobs.com':'Workday','keka.com':'Keka','lever.co':'Lever','ashbyhq.com':'Ashby','greenhouse.io':'Greenhouse','smartrecruiters.com':'SmartRecruiters'};
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids.filter(k=>k!=null&&k!==false));return n};
+const source=j=>{try{const h=new URL(j.link).hostname;const k=Object.keys(HOSTS).find(k=>h===k||h.endsWith('.'+k));return k?HOSTS[k]:'Company site'}catch{return'Other'}};
+const idOf=s=>{let a=5381,b=52711;for(const c of s){a=(a*33^c.charCodeAt(0))>>>0;b=(b*31+c.charCodeAt(0))>>>0}return a.toString(36)+b.toString(36)};
+const day=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(d);
+const today=()=>day(new Date()), cutoff=()=>day(new Date(Date.now()-2*864e5));
+const nice=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+let marks={},track='all',date='all';
+async function api(path,body){const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ if(r.status===401&&path!=='login'){$('app').hidden=true;$('login').hidden=false}
+ if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'The site did not answer');return r.json()}
+async function mark(id,data){const old=marks[id];marks[id]=data;render();$('saved').textContent='';
+ try{await api('data',{id,...data})}catch(e){if(old)marks[id]=old;else delete marks[id];render();$('saved').textContent='That status was not saved: '+e.message}}
+function all(){return BASE.map(j=>({...j,status:marks[idOf(j.id)]?.status||j.status||'Not applied'})).sort((a,b)=>b.date.localeCompare(a.date)||(b.addedAt||0)-(a.addedAt||0)||a.company.localeCompare(b.company))}
+const live=j=>date==='older'?j.date<cutoff():(j.date>=cutoff()&&(!j.applyBy||j.applyBy>=today()))||j.status==='Applied'||j.status==='Interview';
+function chips(box,items,current,pick){$(box).replaceChildren(...items.map(([v,label])=>el('button',{type:'button',textContent:label,ariaPressed:String(v===current),onclick:()=>pick(v)})))}
+function render(){
+ const jobs=all(), shown=jobs.filter(live);
+ $('sub').textContent='Today '+nice(today())+' · openings from the last 2 days, plus anything you applied to';
+ chips('tracks',[['all','All '+shown.length],...Object.entries(RES).map(([k,v])=>[k,v[0]+' '+shown.filter(j=>j.track===k).length])],track,v=>{track=v;render()});
+ const inTrack=shown.filter(j=>track==='all'||j.track===track);
+ const days=[0,1,2].map(n=>day(new Date(Date.now()-n*864e5)));
+ chips('dates',[['all','All 3 days'],...days.map((d,i)=>[d,['Today','Yesterday',nice(d)][i]+' '+inTrack.filter(j=>j.date===d).length]),['older','Older']],date,v=>{date=v;render()});
+ const fill=(id,label,values)=>{const s=$(id),v=s.value;s.replaceChildren(new Option(label,''),...values.map(x=>new Option(x,x)));s.value=values.includes(v)?v:''};
+ fill('source','All sources',[...new Set(jobs.map(source))].sort());fill('status','Any status',STATUSES);
+ const q=$('q').value.trim().toLowerCase();
+ const list=inTrack.filter(j=>(date==='all'||date==='older'||j.date===date)&&(!$('source').value||source(j)===$('source').value)&&($('status').value?j.status===$('status').value:j.status!=='Skipped')&&($('check').checked||!j.checkYears)&&(!q||(j.role+' '+j.company+' '+j.location).toLowerCase().includes(q)));
+ const n=s=>jobs.filter(j=>j.status===s).length;
+ $('kpis').replaceChildren(...[['In this view',list.length],['Not applied yet',inTrack.filter(j=>j.status==='Not applied').length],['Applied',n('Applied')],['Interviews',n('Interview')]].map(([l,v])=>el('div',{className:'kpi'},el('span',{className:'dim sm',textContent:l}),el('b',{textContent:v}))));
+ $('rows').replaceChildren(...list.map((j,i)=>{
+  const sel=el('select',{ariaLabel:'Status for '+j.role+' at '+j.company,onchange:()=>mark(idOf(j.id),{status:sel.value,at:today()})},...STATUSES.map(s=>new Option(s,s)));sel.value=j.status;
+  return el('tr',{},el('td',{className:'dim',textContent:i+1}),
+   el('td',{},el('span',{textContent:nice(j.date)}),j.applyBy&&el('div',{className:'sm warn',textContent:'Apply by '+nice(j.applyBy)})),
+   el('td',{},/^https:\/\//i.test(j.link)?el('a',{href:j.link,target:'_blank',rel:'noopener',textContent:j.role}):el('span',{textContent:j.role}),
+    el('div',{},j.good&&el('span',{className:'tag ok',textContent:'good job'}),j.checkYears&&el('span',{className:'tag warn',textContent:'check years'})),
+    el('div',{className:'sm dim',textContent:[j.experience,j.pay,j.note].filter(Boolean).join(' · ')})),
+   el('td',{},el('div',{textContent:j.company}),el('div',{className:'sm dim',textContent:[j.location,source(j)].filter(Boolean).join(' · ')})),
+   el('td',{},el('span',{className:'tag '+j.track,textContent:RES[j.track][0],title:RES[j.track][1]})),
+   el('td',{},sel))}));
+ $('empty').hidden=list.length>0;$('empty').textContent=shown.length?'Nothing matches these filters.':'No openings from the last 2 days. Use Add jobs to paste new links, or look under Older.';
+}
+function sourcesView(){$('sourcesView').replaceChildren(el('p',{className:'dim',textContent:'The sites the searches have used. The number is how many listed jobs link there.'}),
+ el('ul',{className:'src'},...SOURCES.map(([name,url])=>{const c=all().filter(j=>name.includes(source(j))&&source(j)!=='Company site').length;
+  return el('li',{},url?el('a',{href:url,target:'_blank',rel:'noopener',textContent:name}):el('span',{textContent:name}),c?el('span',{className:'dim',textContent:'  '+c}):null)})),
+ el('h3',{textContent:'For your other AI agent'}),el('p',{className:'dim',textContent:'Give it these instructions. Every new opening it sends shows up here and on your phone. The key can only add jobs, so keep it to that agent.'}),
+ el('pre',{textContent:'When you find a new opening, POST it to '+location.origin+'/api/jobs\nHeaders: Content-Type: application/json, Authorization: Bearer '+conf.agentKey+'\nBody: {"jobs":[{"link":"https://...","role":"...","company":"...","date":"YYYY-MM-DD","location":"...","experience":"...","checkYears":false}]}\nlink, role and company are required. date is the day it opened; openings older than 2 days are refused.'}))}
+function show(v){$('jobsView').hidden=v!=='jobs';$('sourcesView').hidden=v!=='sources';$('vJobs').ariaPressed=String(v==='jobs');$('vSources').ariaPressed=String(v==='sources');if(v==='sources')sourcesView()}
+$('vJobs').onclick=()=>show('jobs');$('vSources').onclick=()=>show('sources');
+$('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light'};
+['q','source','status','check'].forEach(i=>$(i).addEventListener('input',render));
+$('add').onclick=()=>{$('msg').textContent='';$('dlg').showModal()};$('cancel').onclick=()=>$('dlg').close();
+$('form').onsubmit=async e=>{e.preventDefault();const lines=$('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);let ok=0,bad=[];
+ const jobs=lines.map(line=>{const[link,date,role,company,...place]=line.split(line.includes('\t')?'\t':',').map(s=>s.trim());return{link,date,role,company,location:place.join(', '),track:$('bulkTrack').value,note:'added by you'}});
+ const have=new Set(all().map(j=>j.link.split('?')[0]));
+ try{await api('jobs',{jobs});await refresh()}catch(err){$('msg').textContent=err.message;return}
+ const now=new Set(all().map(j=>j.link.split('?')[0]));lines.forEach((l,i)=>{const k=(jobs[i].link||'').split('?')[0];if(now.has(k)&&!have.has(k))ok++;else bad.push(l)});
+ $('bulk').value=bad.join('\n');if(bad.length)$('msg').textContent=ok+' added. '+bad.length+' left below: already listed, too old, or missing a link, role or company.';else $('dlg').close()};
+function csvText(){const q=s=>'"'+String(s??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ return[['Opened','Role','Company','Link','Resume','Status','Place','Note'],...all().map(j=>[j.date,j.role,j.company,j.link,RES[j.track][1],j.status,j.location,j.note])].map(r=>r.map(q).join(',')).join('\n')}
+$('csv').onclick=()=>el('a',{href:URL.createObjectURL(new Blob([csvText()],{type:'text/csv'})),download:'jobs-'+today()+'.csv'}).click();
+async function refresh(){conf=await api('data');BASE=conf.jobs;marks=conf.marks;$('login').hidden=true;$('app').hidden=false;render()}
+$('login').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='';try{await api('login',{passcode:$('pass').value});$('pass').value='';await refresh()}catch(err){$('loginMsg').textContent=err.message}};
+const say=t=>{$('alertMsg').hidden=!t;$('alertMsg').textContent=t};
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+$('alerts').onclick=async()=>{
+ if(!('PushManager'in window)){say('On iPhone, alerts need the app on your Home Screen: in Safari tap Share, then Add to Home Screen, open Jobs from there and press this button again.');return}
+ try{if(await Notification.requestPermission()!=='granted'){say('Notifications are blocked. Allow them for Jobs in Settings, Notifications.');return}
+  const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(conf.vapid)});
+  const r=await api('push',{subscription:s.toJSON()});$('alerts').hidden=r.sent>0;say(r.sent?'Alerts are on. A test alert is on its way.':'This phone was saved, but the test alert was not accepted. Try again in a minute.')}
+ catch(e){say('Alerts could not be turned on: '+e.message)}};
+if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js').then(async r=>{if(await r.pushManager?.getSubscription())$('alerts').hidden=true}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('message',()=>refresh().catch(()=>{}))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('app').hidden)refresh().catch(()=>{})});
+refresh().catch(e=>{if($('login').hidden){$('login').hidden=false;$('loginMsg').textContent=e.message}});
+</script></body></html>

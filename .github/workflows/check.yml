@@ -1,0 +1,14 @@
+name: Check job boards
+on:
+  schedule: [{cron: '3-59/10 * * * *'}]
+  workflow_dispatch:
+permissions: {contents: read, id-token: write}
+concurrency: check
+jobs:
+  check:
+    runs-on: ubuntu-slim
+    timeout-minutes: 1 # keeps a month under the free allowance even in a private repository
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 checker/check.py send
+        env: {SITE_URL: 'https://atharwa-job-tracker.vercel.app'}
